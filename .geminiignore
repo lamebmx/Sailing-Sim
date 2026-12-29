@@ -1,0 +1,8 @@
+.godot/
+assets/models/*.blend*
+assets/models/*.obj
+assets/textures/
+assets/audio/
+gdextension/build/
+*.so
+.env

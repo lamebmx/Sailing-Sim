@@ -1,0 +1,20 @@
+# Godot 4 generated cache & build artifacts
+.godot/
+*.translation
+export_presets.cfg
+builds/
+
+# Blender backup & temp files
+*.blend1
+*.blend2
+*.blend@
+
+# C++ / GDExtension build artifacts
+gdextension/build/
+*.o
+*.so
+*.a
+
+# Secrets & local env
+.env
+*.key
