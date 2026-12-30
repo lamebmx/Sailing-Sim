@@ -2,11 +2,32 @@
 3D/2D hybrid physics sailing simulator built in **Godot 4** on Gentoo Linux (C++/GDExtension for heavy hydrodynamics/waves, GDScript for UI/game loop, Blender for 3D `.blend` assets).
 
 ## Reference Vessel: Ericson 28+
-- Displacement: 7,500 lbs | Ballast: 3,000 lbs lead fin keel (5.0 ft draft) | Spade rudder | Fractional sloop rig.
-- Physics: Strip-theory sail aerodynamics (apparent wind, twist, draft/camber, reefing, genoa cars, soft-shackle snatch-block hardpoints), NACA foil lift/stall on keel & rudder, JONSWAP/Gerstner waves with depth & trailing-edge stern suction.
-- Controls: Two-tier (Automated `A/D` helm + `W/S` auto-trim with autopilot vs. Manual scroll-wheel sheets, winch mechanical advantage/load, and tiller/wheel feedback).
+- **Dimensions & Specs**: LOA 28.5ft, LWL 24.17ft, Beam 10.5ft, Draft 4.8ft, Displacement 7,500 lbs, Ballast 3,000 lbs lead fin keel (density 11,340 kg/m³). Rig: I 33.5ft, J 12.83ft, P 34.75ft, E 11.17ft, deck-stepped mast with `MastPartners_` support.
+- **Physics**: Strip-theory sail aerodynamics (apparent wind, twist, draft/camber, reefing, genoa cars, soft-shackle snatch-block hardpoints), NACA foil lift/stall on keel & rudder (`HydroFoilSpec`), JONSWAP/Gerstner waves (`WaterSurface`), and multi-point buoyancy (`BuoyancyBody3D`).
+- **Rigging & Hardware**: Standing rigging stays (`StandingStaySpec`), mounted deck hardware (`MountedHardwareSpec` with `has_backing_plate`), and `MastSpec` sub-resources supporting single-mast sloops and multi-mast rigs.
+- **Controls**: Two-tier (Automated `A/D` helm + `W/S` auto-trim with autopilot vs. Manual scroll-wheel sheets, winch mechanical advantage/load, and tiller/wheel feedback).
+
+## Node Prefix Conventions
+Blender socket and empty hardpoints must be prefixed cleanly:
+- `Hardpoint_` (e.g. sheets, blocks)
+- `Softpoint_` (e.g. soft shackle attachment points)
+- `Chainplate_` (e.g. `Chainplate_Stemhead`, `Chainplate_Stern`, `Chainplate_Port_Upper`)
+- `MastStep_` (e.g. `MastStep_Main`)
+- `MastPartners_` (e.g. `MastPartners_Main`)
+- `RigNode_` (e.g. `RigNode_Masthead`, `RigNode_Spreader_Port`)
+- `Pivot_` (e.g. `Pivot_Rudder_Main`)
+- `DeckZone_` (e.g. `DeckZone_SideDeck_Port`, `DeckZone_CockpitBridge`)
+- `Mass_` (e.g. `Mass_BallastLead`, `Mass_Engine_Diesel`)
+- `Probe_Buoyancy_` (e.g. `Probe_Buoyancy_Bow`, `Probe_Buoyancy_Stern`)
 
 ## Coding & Repo Conventions
 - Keep physics math deterministic and decoupled from Godot scene nodes (`src/scripts/physics/`).
-- Prefix Blender socket/empty hardpoints cleanly (`Hardpoint_`, `Chainplate_`, `Pivot_`).
 - Never read or commit binary assets or `.env` API keys.
+
+## Strict Implementation Rules
+- **Clarify Instead of Guessing or Stalling:** If any requirement, physical parameter, node layout, or API detail is ambiguous or underspecified, stop and ask concise clarifying questions before writing code—never guess, silently substitute defaults, or loop in circles.
+- **No Scope Creep:** Implement strictly what is requested in the current task. Leave future physics (aerodynamics, foil lift/stall, standing rigging tension, wear/damage) as documented data fields or stub interfaces—never invent unrequested gameplay systems or placeholder formulas.
+- **No Automatic Builds or Launches:** Never run build tools, compilers, or engine checks (`godot`, `godot4`, `dotnet build`, `scons`, `cmake`, `make`) automatically. Write and edit files cleanly, then stop so the user can run builds and inspect errors manually.
+- **Verify Godot 4 APIs & Scene Syntax:** Use valid Godot 4.x GDScript 2.0 syntax (`@export`, `class_name`, typed arrays `Array[Resource]`) and valid `.tscn` text format.
+- **Preserve Physical Constants:** Never alter Ericson 28+ dimensions (`4.8 ft` draft, `7,500 lbs` displacement, `3,000 lbs` lead ballast at `11,340 kg/m³`), deck-stepped rig setup, or node prefix conventions unless explicitly instructed.
+- **Strict Godot 4 GDScript APIs (No Unity Bleeding):** Never use Unity APIs (`get_point_velocity()`, `transform.forward`, `Time.deltaTime`, `GetComponent`). Always use pure Godot 4.x methods and properties (e.g., `linear_velocity + angular_velocity.cross(offset)`, `-global_transform.basis.z`, `get_node()`).
