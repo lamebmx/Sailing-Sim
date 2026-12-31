@@ -8,7 +8,7 @@ extends RigidBody3D
 
 @export var vessel_spec: VesselSpec = null
 @export var water_surface_path: NodePath = "../WaterSurface"
-@export var reserve_buoyancy_factor: float = 1.8
+@export var reserve_buoyancy_factor: float = 2.25
 @export var probe_damping_coeff: float = 1200.0
 
 var water_surface: WaterSurface = null
@@ -28,8 +28,15 @@ func _ready() -> void:
 	if vessel_spec == null:
 		vessel_spec = VesselSpec.new()
 
-	apply_vessel_mass_properties()
 	discover_nodes_recursive(self)
+	apply_vessel_mass_properties()
+	print("Total Mass: %.1f kg (%.0f lbs) | CoM: %s" % [mass, mass * 2.20462, center_of_mass])
+	for entry in vessel_spec.mass_volumes:
+		var props := {}
+		for p in entry.get_property_list():
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				props[p.name] = entry.get(p.name)
+		print("  -> ", props)
 
 	linear_damp = 0.8
 	angular_damp = 1.5

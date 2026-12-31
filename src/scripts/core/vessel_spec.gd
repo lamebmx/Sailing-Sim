@@ -87,14 +87,14 @@ func populate_ericson_28_defaults() -> void:
 		1.0
 	))
 
-	# --- 1. Volumetric Mass Volumes ---
+		# --- 1. Volumetric Mass Volumes (Godot: -Z = Forward/Bow, +Z = Aft/Stern) ---
 	mass_volumes.clear()
 
 	# 3,000 lb lead ballast in upper/mid fin keel:
 	var ballast_volume: MassVolume = MassVolume.new(
 		"Mass_BallastLead",
 		Vector3(0.25, 0.60, 0.80),
-		Vector3(0.0, -0.75, 0.15),
+		Vector3(0.0, -0.75, -0.15),
 		LEAD_DENSITY_KG_M3,
 		1360.78,
 		false,
@@ -120,7 +120,7 @@ func populate_ericson_28_defaults() -> void:
 	var engine_volume: MassVolume = MassVolume.new(
 		"Mass_Engine_Diesel",
 		Vector3(0.50, 0.50, 0.60),
-		Vector3(0.0, -0.20, -0.90),
+		Vector3(0.0, -0.20, 1.10),
 		2400.0,
 		140.60,
 		false,
@@ -133,7 +133,7 @@ func populate_ericson_28_defaults() -> void:
 	var fuel_volume: MassVolume = MassVolume.new(
 		"Mass_FuelTank",
 		Vector3(0.40, 0.30, 0.50),
-		Vector3(0.0, -0.30, -1.60),
+		Vector3(0.0, -0.30, 1.60),
 		850.0,
 		45.40,
 		true,
@@ -146,7 +146,7 @@ func populate_ericson_28_defaults() -> void:
 	var water_volume: MassVolume = MassVolume.new(
 		"Mass_WaterTank",
 		Vector3(0.50, 0.30, 0.60),
-		Vector3(0.0, -0.25, 1.20),
+		Vector3(0.0, -0.25, -1.50),
 		1000.0,
 		75.30,
 		true,
@@ -159,7 +159,7 @@ func populate_ericson_28_defaults() -> void:
 	var battery_volume: MassVolume = MassVolume.new(
 		"Mass_BatteryBank",
 		Vector3(0.35, 0.30, 0.40),
-		Vector3(0.35, -0.20, -0.80),
+		Vector3(0.35, -0.20, 0.80),
 		2200.0,
 		54.40,
 		true,
@@ -172,7 +172,7 @@ func populate_ericson_28_defaults() -> void:
 	var rig_volume: MassVolume = MassVolume.new(
 		"Mass_Rigging_Spars",
 		Vector3(0.20, 6.00, 0.20),
-		Vector3(0.0, 3.50, 0.40),
+		Vector3(0.0, 3.50, -0.40),
 		2700.0,
 		74.40,
 		false,
@@ -180,6 +180,7 @@ func populate_ericson_28_defaults() -> void:
 		"Extruded aluminum mast, boom, and stainless standing rigging aloft"
 	)
 	mass_volumes.append(rig_volume)
+
 
 	# --- 2. Standing Rigging Stays ---
 	standing_stays.clear()

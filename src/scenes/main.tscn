@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://1cennx63tjjt" path="res://src/scripts/physics/water_surface.gd" id="1_water"]
 [ext_resource type="Script" uid="uid://bhuuvlniv3yve" path="res://src/scripts/physics/buoyancy_body.gd" id="2_vessel"]
 [ext_resource type="Script" uid="uid://dkjbrnf1n4jmj" path="res://src/scripts/controls/vessel_camera.gd" id="3_camera"]
+[ext_resource type="PackedScene" uid="uid://ypipauqjfgkp" path="res://assets/models/ericson28_greybox.glb" id="4_5dlwx"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.380392, 0.541176, 0.705882, 1)
@@ -31,18 +32,6 @@ roughness = 0.12
 [sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
 size = Vector3(2.4, 1.2, 8.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_hull"]
-size = Vector3(2.4, 1.2, 8.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hull"]
-albedo_color = Color(0.8, 0.8, 0.8, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_keel"]
-size = Vector3(0.2, 1.4, 1.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_keel"]
-albedo_color = Color(0.2, 0.2, 0.2, 1)
-
 [node name="Main" type="Node3D" unique_id=1631121653]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1997778284]
@@ -54,6 +43,8 @@ shadow_enabled = true
 
 [node name="WaterSurface" type="Node3D" parent="." unique_id=813855504 groups=["water_surface"]]
 script = ExtResource("1_water")
+swell_amplitude = 0.12
+swell_wavelength = 36.0
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="WaterSurface" unique_id=872685123]
 mesh = SubResource("PlaneMesh_5dlwx")
@@ -65,74 +56,12 @@ script = ExtResource("3_camera")
 
 [node name="Ericson28Vessel" type="RigidBody3D" parent="." unique_id=1803111819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mass = 1000.0
 center_of_mass_mode = 1
 script = ExtResource("2_vessel")
+reserve_buoyancy_factor = 2.7
+
+[node name="ericson28_greybox" parent="Ericson28Vessel" unique_id=1460655220 groups=["water_surface"] instance=ExtResource("4_5dlwx")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ericson28Vessel" unique_id=1463081424]
 shape = SubResource("BoxShape3D_hull")
-
-[node name="Mesh_Hull" type="MeshInstance3D" parent="Ericson28Vessel" unique_id=2143283080]
-mesh = SubResource("BoxMesh_hull")
-surface_material_override/0 = SubResource("StandardMaterial3D_hull")
-
-[node name="Mesh_Keel" type="MeshInstance3D" parent="Ericson28Vessel" unique_id=1011747017]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.3, 0.5)
-mesh = SubResource("BoxMesh_keel")
-surface_material_override/0 = SubResource("StandardMaterial3D_keel")
-
-[node name="Probe_Buoyancy_Bow" type="Node3D" parent="Ericson28Vessel" unique_id=1046911805]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 3.8)
-
-[node name="Probe_Buoyancy_Stern" type="Node3D" parent="Ericson28Vessel" unique_id=1766340274]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -3.8)
-
-[node name="Probe_Buoyancy_PortMid" type="Node3D" parent="Ericson28Vessel" unique_id=2118668019]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, -0.5, 0)
-
-[node name="Probe_Buoyancy_StarboardMid" type="Node3D" parent="Ericson28Vessel" unique_id=1244235802]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -0.5, 0)
-
-[node name="Probe_Buoyancy_PortBow" type="Node3D" parent="Ericson28Vessel" unique_id=928523368]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.5, 2.2)
-
-[node name="Probe_Buoyancy_StarboardBow" type="Node3D" parent="Ericson28Vessel" unique_id=1407977582]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.5, 2.2)
-
-[node name="Probe_Buoyancy_PortStern" type="Node3D" parent="Ericson28Vessel" unique_id=952257893]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.5, -2.2)
-
-[node name="Probe_Buoyancy_StarboardStern" type="Node3D" parent="Ericson28Vessel" unique_id=2032161783]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.5, -2.2)
-
-[node name="MastStep_Main" type="Node3D" parent="Ericson28Vessel" unique_id=678111667]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.4)
-
-[node name="MastPartners_Main" type="Node3D" parent="Ericson28Vessel" unique_id=1924953846]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-
-[node name="Pivot_Rudder_Main" type="Node3D" parent="Ericson28Vessel" unique_id=1485799689]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, -3.5)
-
-[node name="Mass_BallastLead" type="Node3D" parent="Ericson28Vessel" unique_id=1910878600]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.75, 0.15)
-
-[node name="Chainplate_Stemhead" type="Node3D" parent="Ericson28Vessel" unique_id=629738320]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 4.2)
-
-[node name="Chainplate_Stern" type="Node3D" parent="Ericson28Vessel" unique_id=606229130]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -4.2)
-
-[node name="Chainplate_Port_Upper" type="Node3D" parent="Ericson28Vessel" unique_id=1319254682]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.5, 0.2)
-
-[node name="Chainplate_Starboard_Upper" type="Node3D" parent="Ericson28Vessel" unique_id=1264329344]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.5, 0.2)
-
-[node name="DeckZone_SideDeck_Port" type="Node3D" parent="Ericson28Vessel" unique_id=734247426]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.45, 0.2)
-
-[node name="DeckZone_SideDeck_Starboard" type="Node3D" parent="Ericson28Vessel" unique_id=683060149]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.45, 0.2)
-
-[node name="DeckZone_CockpitBridge" type="Node3D" parent="Ericson28Vessel" unique_id=847543978]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1.2)
