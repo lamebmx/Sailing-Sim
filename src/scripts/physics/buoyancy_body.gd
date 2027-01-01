@@ -38,8 +38,8 @@ func _ready() -> void:
 				props[p.name] = entry.get(p.name)
 		print("  -> ", props)
 
-	linear_damp = 0.8
-	angular_damp = 1.5
+	linear_damp = 0.05
+	angular_damp = 1.2
 
 	if not water_surface_path.is_empty():
 		water_surface = get_node_or_null(water_surface_path) as WaterSurface
@@ -123,6 +123,17 @@ func apply_buoyancy_forces(sim_time: float) -> void:
 			var f_buoyant: Vector3 = Vector3.UP * buoyant_magnitude
 
 			var point_vel: Vector3 = linear_velocity + angular_velocity.cross(p_pos - global_position)
-			var f_damping: Vector3 = -point_vel * probe_damping_coeff * submergence
+			var forward_dir: Vector3 = -global_transform.basis.z
+			var right_dir: Vector3 = global_transform.basis.x
+			var v_surge: float = point_vel.dot(forward_dir)
+			var v_sway: float = point_vel.dot(right_dir)
+			var v_heave: float = point_vel.y
+
+			# Strong heave & sway damping, minimal surge damping so hull glides naturally
+			var f_damping: Vector3 = (
+				-Vector3.UP * (v_heave * probe_damping_coeff)
+				- right_dir * (v_sway * probe_damping_coeff * 0.45)
+				- forward_dir * (v_surge * 45.0)
+			) * submergence
 
 			apply_force(f_buoyant + f_damping, p_pos - global_position)

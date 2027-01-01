@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bhuuvlniv3yve" path="res://src/scripts/physics/buoyancy_body.gd" id="2_vessel"]
 [ext_resource type="Script" uid="uid://dkjbrnf1n4jmj" path="res://src/scripts/controls/vessel_camera.gd" id="3_camera"]
 [ext_resource type="PackedScene" uid="uid://ypipauqjfgkp" path="res://assets/models/ericson28_greybox.glb" id="4_5dlwx"]
+[ext_resource type="Script" uid="uid://cd0h5a8ex5v7f" path="res://src/scripts/physics/hull_hydrodynamics.gd" id="5_o81g6"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.380392, 0.541176, 0.705882, 1)
@@ -23,14 +24,42 @@ glow_enabled = true
 [sub_resource type="PlaneMesh" id="PlaneMesh_5dlwx"]
 size = Vector2(500, 500)
 
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_o81g6"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bqp2u"]
+noise = SubResource("FastNoiseLite_o81g6")
+seamless = true
+as_normal_map = true
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2nv5m"]
 transparency = 1
-albedo_color = Color(0.24780053, 0.5657284, 0.6799758, 0.72200006)
+albedo_color = Color(0.050980393, 0.2901961, 0.3882353, 1)
 metallic = 0.1
-roughness = 0.12
+roughness = 0.08
+normal_enabled = true
+normal_scale = 0.35
+normal_texture = SubResource("NoiseTexture2D_bqp2u")
+rim_enabled = true
+rim = 0.4
+rim_tint = 0.6
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
 size = Vector3(2.4, 1.2, 8.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kokaf"]
+albedo_color = Color(1, 0.013448834, 0, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_o81g6"]
+material = SubResource("StandardMaterial3D_kokaf")
+top_radius = 0.25
+bottom_radius = 0.35
+height = 1.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5lsyw"]
+albedo_color = Color(0, 1, 0.069125175, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dbro3"]
+material = SubResource("StandardMaterial3D_5lsyw")
 
 [node name="Main" type="Node3D" unique_id=1631121653]
 
@@ -43,8 +72,7 @@ shadow_enabled = true
 
 [node name="WaterSurface" type="Node3D" parent="." unique_id=813855504 groups=["water_surface"]]
 script = ExtResource("1_water")
-swell_amplitude = 0.12
-swell_wavelength = 36.0
+wave_mode = "flat"
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="WaterSurface" unique_id=872685123]
 mesh = SubResource("PlaneMesh_5dlwx")
@@ -65,3 +93,15 @@ reserve_buoyancy_factor = 2.7
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ericson28Vessel" unique_id=1463081424]
 shape = SubResource("BoxShape3D_hull")
+
+[node name="HullHydrodynamics" type="Node" parent="Ericson28Vessel" unique_id=11075737]
+script = ExtResource("5_o81g6")
+metadata/_custom_type_script = "uid://cd0h5a8ex5v7f"
+
+[node name="Bouy_Red_01" type="MeshInstance3D" parent="." unique_id=656478594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -25)
+mesh = SubResource("CylinderMesh_o81g6")
+
+[node name="Bouy_Green_01" type="MeshInstance3D" parent="." unique_id=1497032277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -25)
+mesh = SubResource("CylinderMesh_dbro3")
