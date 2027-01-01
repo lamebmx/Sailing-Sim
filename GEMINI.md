@@ -1,6 +1,15 @@
 # Project Overview
 3D/2D hybrid physics sailing simulator built in **Godot 4** on Gentoo Linux (C++/GDExtension for heavy hydrodynamics/waves, GDScript for UI/game loop, Blender for 3D `.blend` assets).
 
+## Session Startup & Progress Tracking
+- **Read `PROGRESS.md` First:** At the start of every task, read `PROGRESS.md` to confirm the current milestone, completed sub-tasks, and active files.
+- **Verify Roadmap Section Alignment:** Before writing code, confirm which numbered section/sub-task in `PROGRESS.md` the user's request aligns with. If the request skips prerequisite dependencies or spans multiple roadmap sections, ask a concise clarifying question on section alignment before editing files.
+- **Auto-Update `PROGRESS.md`:** Before finishing any turn that modifies code or scenes, update `PROGRESS.md` to mark completed sub-tasks `[x]`, log newly created/modified files, and set the next active sub-task.
+- **Mandatory Pre-Edit Clarification Gate:** Before editing any `.gd` or `.tscn` file, pause and ask the user 1–2 concise clarifying questions whenever:
+  1. A physical behavior could be modeled in two ways (e.g., world-anchored water vs. vessel-centered water, or hull drag vs. thrust tuning).
+  2. An assumption about units, coordinate signs (`-Z` forward, `+Y` up), or existing parameter values is not explicitly confirmed in `PROGRESS.md`.
+  3. A requested change touches a subsystem that may interact with or overwrite previously calibrated physics.
+
 ## Reference Vessel: Ericson 28+
 - **Dimensions & Specs**: LOA 28.5ft, LWL 24.17ft, Beam 10.5ft, Draft 4.8ft, Displacement 7,500 lbs, Ballast 3,000 lbs lead fin keel (density 11,340 kg/m³). Rig: I 33.5ft, J 12.83ft, P 34.75ft, E 11.17ft, deck-stepped mast with `MastPartners_` support.
 - **Physics**: Strip-theory sail aerodynamics (apparent wind, twist, draft/camber, reefing, genoa cars, soft-shackle snatch-block hardpoints), NACA foil lift/stall on keel & rudder (`HydroFoilSpec`), JONSWAP/Gerstner waves (`WaterSurface`), and multi-point buoyancy (`BuoyancyBody3D`).
