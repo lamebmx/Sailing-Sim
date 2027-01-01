@@ -355,23 +355,27 @@ func sample_environment(world_pos: Vector3) -> Dictionary:
 	return map_data.sample_macro_environment(c_pos, sim_time)
 
 func _spawn_initial_nav_aids() -> void:
-	# Only spawn buoys near the initial position for now, 
-	# or spawn all if the map isn't too huge. 
-	# For 64km map, we might have thousands.
+	# 1. Spawn a 90-ft E-W Red/Green channel gate 100-300 ft ahead of vessel spawn (Z- forward in vessel space is -Z, so ahead is -Z)
+	# 90 ft = 27.43m apart. Red Nun on East (+X), Green Can on West (-X).
+	var gate_center_2d = vessel_chart_pos + Vector2(0.0, -50.0) # ~164 ft ahead
+	var half_spacing = 27.43 * 0.5
+	
+	_create_buoy_at_chart_pos(gate_center_2d + Vector2(half_spacing, 0.0), "red_nun")
+	_create_buoy_at_chart_pos(gate_center_2d + Vector2(-half_spacing, 0.0), "green_can")
+
+	# 2. Spawn remaining charted aids within range
 	for aid in map_data.nav_aids:
 		var pos_2d = aid["pos"]
-		# Only spawn if within a reasonable range (e.g. 5km)
 		if pos_2d.distance_to(vessel_chart_pos) < 5000.0:
 			_create_buoy(aid)
 
 func _create_buoy(aid: Dictionary) -> void:
-	var pos_2d = aid["pos"]
-	
-	# Create buoy instance
+	_create_buoy_at_chart_pos(aid["pos"], aid["type"])
+
+func _create_buoy_at_chart_pos(pos_2d: Vector2, buoy_type: String) -> void:
 	var buoy = Node3D.new()
 	buoy.set_script(load("res://src/scripts/world/floating_bouy.gd"))
 	
-	# Add mesh
 	var mesh_inst = MeshInstance3D.new()
 	var mesh = CylinderMesh.new()
 	mesh.top_radius = 0.25
@@ -379,7 +383,7 @@ func _create_buoy(aid: Dictionary) -> void:
 	mesh.height = 1.4
 	
 	var mat = StandardMaterial3D.new()
-	if aid["type"] == "red_nun":
+	if buoy_type == "red_nun":
 		mat.albedo_color = Color.RED
 	else:
 		mat.albedo_color = Color.GREEN
@@ -389,5 +393,5 @@ func _create_buoy(aid: Dictionary) -> void:
 	buoy.add_child(mesh_inst)
 	_buoys.add_child(buoy)
 
-	# Position in world space AFTER add_child
+	# Subtract Floating-Origin chart_origin correctly
 	buoy.global_position = Vector3(pos_2d.x - chart_origin.x, 0, pos_2d.y - chart_origin.y)

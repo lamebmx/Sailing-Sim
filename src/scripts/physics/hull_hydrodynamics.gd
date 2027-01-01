@@ -26,6 +26,7 @@ var _keel_node: Node3D
 var _streamer: Node
 var _water_surface: Node
 var _prev_chart_pos: Vector2 = Vector2.ZERO
+var _keel_bottom_local_y: float = -1.46304
 
 func _ready() -> void:
 	if body == null:
@@ -36,6 +37,18 @@ func _ready() -> void:
 	_water_surface = get_tree().get_first_node_in_group("water_surface")
 	if _streamer:
 		_prev_chart_pos = _streamer.vessel_chart_pos
+
+	# Find lowest local Y of keel mesh
+	if _keel_node:
+		var mesh_inst = _keel_node.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if mesh_inst == null:
+			for child in _keel_node.find_children("*", "MeshInstance3D", true, false):
+				mesh_inst = child as MeshInstance3D
+				break
+		if mesh_inst and mesh_inst.mesh:
+			_keel_bottom_local_y = mesh_inst.mesh.get_aabb().position.y
+		elif _keel_node is MeshInstance3D and (_keel_node as MeshInstance3D).mesh:
+			_keel_bottom_local_y = (_keel_node as MeshInstance3D).mesh.get_aabb().position.y
 
 func _physics_process(delta: float) -> void:
 	if body == null:
@@ -78,29 +91,34 @@ func _physics_process(delta: float) -> void:
 		seabed_y = _streamer.get_depth_at(body.global_position)
 	keel_depth_m = maxf(0.0, -seabed_y)
 
-	var keel_tip_y: float = body.global_position.y - 1.46304 
+	# Geometry-Exact Keel Shoe Contact from _keel_node AABB lowest Y
+	var keel_shoe_local := Vector3(0.0, _keel_bottom_local_y, -0.25)
+	var keel_shoe_pos := (_keel_node if _keel_node else body).to_global(keel_shoe_local)
+	var keel_tip_y := keel_shoe_pos.y
+
 	if keel_tip_y < seabed_y:
 		var penetration: float = clampf(seabed_y - keel_tip_y, 0.0, 0.5)
-		
-		# 1. Keel Shoe Contact Point (World Space)
-		# Sits at 4.8ft draft, slightly aft of center
-		var keel_shoe_pos: Vector3 = xform * Vector3(0.0, -1.46304, -0.25)
 		var shoe_offset: Vector3 = keel_shoe_pos - body.global_position
 		
-		# 2. Vertical Seabed Normal Force (Damped Spring)
+		# Critically damped vertical normal force
 		var v_shoe: Vector3 = _get_point_velocity(keel_shoe_pos)
-		var f_normal_y: float = maxf(0.0, penetration * 12000.0 - v_shoe.y * 4000.0)
+		var spring_k := 15000.0
+		var damping_c := 2.0 * sqrt(spring_k * body.mass) # Critical damping
+		var f_normal_y: float = maxf(0.0, penetration * spring_k - v_shoe.y * damping_c)
 		body.apply_force(Vector3.UP * f_normal_y, shoe_offset)
 
-		# 3. Seabed Coulomb Friction / Plowing Force
-		# Applied at the keel shoe to naturally pitch the bow down
-		var horiz_vel := Vector3(v_shoe.x, 0.0, v_shoe.z)
-		if horiz_vel.length() > 0.05:
-			var horiz_dir := horiz_vel.normalized()
-			var mu_sand := 0.85
-			var required_stop_force := (horiz_vel.length() * body.mass) / delta
-			var f_friction := -horiz_dir * minf(required_stop_force, f_normal_y * mu_sand)
-			body.apply_force(f_friction, shoe_offset)
+		# Clamped horizontal sandbar friction force
+		var forward_dir := -xform.basis.z
+		var v_forward := body.linear_velocity.dot(forward_dir)
+		if absf(v_forward) > 0.001:
+			var horiz_vel := Vector3(v_shoe.x, 0.0, v_shoe.z)
+			if horiz_vel.length() > 0.01:
+				var horiz_dir := horiz_vel.normalized()
+				var mu_sand := 0.85
+				var max_friction_n := absf(v_forward) * body.mass / delta * 0.45
+				var friction_magnitude := minf(f_normal_y * mu_sand, max_friction_n)
+				var f_friction := -horiz_dir * friction_magnitude
+				body.apply_force(f_friction, shoe_offset)
 
 	# 1. Wheel-Style Helm & Throttle Inputs
 	var steer_in := Input.get_axis("ui_left", "ui_right")

@@ -94,6 +94,7 @@ shape = SubResource("BoxShape3D_hull")
 
 [node name="HullHydrodynamics" type="Node" parent="Ericson28Vessel" unique_id=11075737]
 script = ExtResource("5_o81g6")
+aux_max_thrust_n = 1450.0
 metadata/_custom_type_script = "uid://cd0h5a8ex5v7f"
 
 [node name="WorldStreamer" type="Node" parent="." unique_id=123456]

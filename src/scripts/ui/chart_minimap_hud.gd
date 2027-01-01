@@ -2,7 +2,7 @@ class_name ChartMinimapHUD
 extends Control
 
 ## 2D Nautical Chart Minimap & Telemetry HUD for Sailing Sim.
-## Visualizes WorldMapData, vessel position, and live telemetry.
+## Visualizes WorldMapData, vessel position, live telemetry, and dynamic Controls Overlay.
 
 @export var streamer_path: NodePath = ^"/root/Main/WorldStreamer"
 @export var vessel_path: NodePath = ^"/root/Main/Ericson28Vessel"
@@ -14,8 +14,12 @@ var _map_texture: ImageTexture
 var _map_rect: TextureRect
 var _vessel_marker: ColorRect
 var _telemetry_label: RichTextLabel
+var _controls_label: RichTextLabel
 var _seed_popup: Window
 var _seed_input: LineEdit
+
+# Dynamic control hints registry
+var _control_hints: Array[Dictionary] = []
 
 func _ready() -> void:
 	_streamer = get_node_or_null(streamer_path)
@@ -25,7 +29,7 @@ func _ready() -> void:
 
 	# Layout
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = MouseFilter.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Minimap Container
 	var map_container = PanelContainer.new()
@@ -46,7 +50,7 @@ func _ready() -> void:
 	_vessel_marker.pivot_offset = Vector2(4, 6)
 	_map_rect.add_child(_vessel_marker)
 
-	# Telemetry Label
+	# Telemetry Label (Top-Left)
 	_telemetry_label = RichTextLabel.new()
 	_telemetry_label.custom_minimum_size = Vector2(300, 260)
 	_telemetry_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -57,7 +61,19 @@ func _ready() -> void:
 	_telemetry_label.scroll_active = false
 	add_child(_telemetry_label)
 
-	# Seed Input Popup (F9)
+	# Controls Overlay Label (Top-Right, visible when holding K)
+	_controls_label = RichTextLabel.new()
+	_controls_label.custom_minimum_size = Vector2(320, 300)
+	_controls_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_controls_label.add_theme_color_override("default_color", Color.WHITE)
+	_controls_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_controls_label.add_theme_constant_override("outline_size", 4)
+	_controls_label.bbcode_enabled = true
+	_controls_label.scroll_active = false
+	_controls_label.visible = false
+	add_child(_controls_label)
+
+	# Seed Input Popup (U)
 	_seed_popup = Window.new()
 	_seed_popup.title = "Enter World Seed"
 	_seed_popup.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN
@@ -76,8 +92,51 @@ func _ready() -> void:
 	_seed_input.text_submitted.connect(_on_seed_submitted)
 	vb.add_child(_seed_input)
 
+	# Register default script-level control hints
+	register_control_hint("Space", "Neutral Throttle / Stop")
+	register_control_hint("Y", "New Random Seed")
+	register_control_hint("U", "Enter Seed ID Popup")
+	register_control_hint("K", "Hold for Controls Overlay")
+	register_control_hint("P", "Toggle Orbit / Photo Cam")
+
+	# Discover InputMap actions
+	_discover_input_map_actions()
+
 	if _streamer and _streamer.map_data:
 		_generate_chart_texture()
+
+
+func register_control_hint(key_label: String, description: String) -> void:
+	for hint in _control_hints:
+		if hint["key"] == key_label and hint["desc"] == description:
+			return
+	_control_hints.append({ "key": key_label, "desc": description })
+
+
+func _discover_input_map_actions() -> void:
+	var actions = InputMap.get_actions()
+	for action in actions:
+		var action_str: String = String(action)
+		if action_str.begins_with("ui_") and action_str not in ["ui_left", "ui_right", "ui_up", "ui_down"]:
+			continue
+			
+		var events = InputMap.action_get_events(action)
+		if events.is_empty():
+			continue
+			
+		var key_name = ""
+		for ev in events:
+			if ev is InputEventKey:
+				key_name = OS.get_keycode_string(ev.keycode).capitalize()
+				break
+			elif ev is InputEventMouseButton:
+				key_name = "Mouse Btn %d" % ev.button_index
+				break
+				
+		if key_name != "":
+			var pretty_name = action_str.capitalize()
+			register_control_hint(key_name, pretty_name)
+
 
 func _generate_chart_texture() -> void:
 	var data = _streamer.map_data
@@ -98,6 +157,7 @@ func _generate_chart_texture() -> void:
 	_map_texture = ImageTexture.create_from_image(img)
 	_map_rect.texture = _map_texture
 
+
 func _process(_delta: float) -> void:
 	if not _vessel or not _streamer: return
 
@@ -115,9 +175,8 @@ func _process(_delta: float) -> void:
 	else:
 		_vessel_marker.rotation = _vessel.global_transform.basis.get_euler().y + PI
 
-	# Update Telemetry (identical to hull_hydrodynamics console print)
+	# Update Telemetry
 	var text = "[font_size=18][b]TELEMETRY[/b][/font_size]\n"
-	
 	if _hydro:
 		var c_pos = _streamer.vessel_chart_pos / 1000.0
 		text += "Seed: [color=cyan]%d[/color]\n" % _streamer.map_data.seed_value
@@ -129,20 +188,40 @@ func _process(_delta: float) -> void:
 		text += "Depth: %.1f ft\n" % (_hydro.keel_depth_m * 3.28084)
 		text += "Rudder: %.1f°\n" % _hydro.rudder_angle_deg
 		text += "Throttle: %.0f%%\n" % (_hydro.throttle * 100.0)
-	
 	_telemetry_label.text = text
 
+	# Update Controls Overlay Visibility (Hold K)
+	var holding_k = Input.is_key_pressed(KEY_K)
+	if holding_k:
+		if not _controls_label.visible:
+			_update_controls_overlay_text()
+			_controls_label.show()
+	else:
+		if _controls_label.visible:
+			_controls_label.hide()
+
+
+func _update_controls_overlay_text() -> void:
+	var text = "[font_size=18][b]CONTROLS OVERLAY[/b][/font_size]\n"
+	for hint in _control_hints:
+		text += "[color=yellow]%s[/color]: %s\n" % [hint["key"], hint["desc"]]
+	_controls_label.text = text
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed:
-		if event.keycode == KEY_F8:
-			# Randomize Seed
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _seed_popup.visible:
+			return
+			
+		if event.keycode == KEY_Y:
 			var new_seed = randi() % 1000000
 			if _streamer:
 				_streamer.regenerate_world(new_seed)
-		elif event.keycode == KEY_F9:
-			# Open Seed Popup
+		elif event.keycode == KEY_U:
 			_seed_popup.show()
+			_seed_input.text = ""
 			_seed_input.grab_focus()
+
 
 func _on_seed_submitted(new_text: String) -> void:
 	if new_text.is_valid_int():
@@ -150,6 +229,7 @@ func _on_seed_submitted(new_text: String) -> void:
 		if _streamer:
 			_streamer.regenerate_world(new_seed)
 	_seed_popup.hide()
+
 
 func _create_stylebox(color: Color) -> StyleBoxFlat:
 	var sb = StyleBoxFlat.new()
