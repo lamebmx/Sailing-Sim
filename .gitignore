@@ -3,6 +3,7 @@
 *.translation
 export_presets.cfg
 builds/
+*.blend.import
 
 # Blender backup & temp files
 *.blend1
