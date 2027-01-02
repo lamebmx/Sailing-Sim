@@ -33,6 +33,11 @@ Blender socket and empty hardpoints must be prefixed cleanly:
 - Keep physics math deterministic and decoupled from Godot scene nodes (`src/scripts/physics/`).
 - Never read or commit binary assets or `.env` API keys.
 
+## Godot 4 `.tscn` Text Format Rules
+- **SubResource & ExtResource Syntax:** Whenever creating or editing `.tscn` files directly, ALWAYS quote sub-resource IDs in headers (`[sub_resource type="..." id="MyId"]`) and ALWAYS wrap references in `SubResource("MyId")` or `ExtResource("MyId")`—never assign bare unquoted identifiers like `sky = Sky_lab` or `environment = Environment_lab`.
+- **Headless Scene Parse Verification:** After modifying any `.tscn` file, verify it loads cleanly without parse errors (e.g., `godot --headless --quit` or checking resource references) before finishing the turn.
+
+
 ## Strict Implementation Rules
 - **Clarify Instead of Guessing or Stalling:** If any requirement, physical parameter, node layout, or API detail is ambiguous or underspecified, stop and ask concise clarifying questions before writing code—never guess, silently substitute defaults, or loop in circles.
 - **No Scope Creep:** Implement strictly what is requested in the current task. Leave future physics (aerodynamics, foil lift/stall, standing rigging tension, wear/damage) as documented data fields or stub interfaces—never invent unrequested gameplay systems or placeholder formulas.
